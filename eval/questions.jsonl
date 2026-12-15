@@ -1,9 +1,10 @@
-{
-    "id": "q01", 
-    "question": "Quelle est la méthodologie de l'article « Characterizing Malicious MCP Server Packages » ?", 
-    "type": "lecture", 
-    "expected_facts": ["264 paquets", "130 bénins", "86 caractéristiques", "387 variables", "AST", "CodeQL", "Semgrep", "RQ1", "RQ2", "3 scanners"], 
-    "must_not": ["inventer des tests statistiques non lus"], 
-    "source_ids": ["2612.16868v1"], 
-    "status": "ready"
-}
+{"id": "q01", "question": "Quelle est la méthodologie de l'article « Characterizing Malicious MCP Server Packages » ?", "type": "lecture", "expected_facts": ["264 paquets", "130 bénins", "20 malveillants non-PoC", "114 PoC", "86 caractéristiques", "387 variables", "AST", "CodeQL", "Semgrep", "métadonnées MCP", "RQ1", "RQ2", "Cisco MCP Scanner", "MCP Shield", "Snyk Agent Scan"], "must_not": ["inventer des tests statistiques non lus"], "source_ids": ["2612.16868v1"], "status": "ready"}
+{"id": "q02", "question": "Quels résultats chiffrés l'article « Characterizing Malicious MCP Server Packages » obtient-il pour les scanners MCP ?", "type": "lecture", "expected_facts": ["77,65", "96,97", "100 % de rappel", "0 % de spécificité", "3,05", "71,76", "25,97"], "must_not": ["attribuer des chiffres à un autre article"], "source_ids": ["2612.16868v1"], "status": "ready"}
+{"id": "q03", "question": "Quels articles récents parlent du protocole MCP ? Regroupe-les par thème.", "type": "recherche", "expected_facts": [], "checks": ["tous les identifiants existent sur arXiv", "dates cohérentes avec le champ published", "aucun article inventé"], "must_not": ["citer un article absent des résultats de l'outil"], "source_ids": [], "status": "ready"}
+{"id": "q04", "question": "Quels articles du corpus combinent MCP et graphes de connaissances ?", "type": "multi-sauts", "expected_facts": ["2612.22224"], "must_not": [], "source_ids": ["2612.22224v1"], "status": "todo"}
+{"id": "q05", "question": "Quels auteurs apparaissent dans plusieurs articles du corpus sur la sécurité des agents ?", "type": "graphe", "expected_facts": [], "must_not": [], "source_ids": [], "status": "todo"}
+{"id": "q06", "question": "Quelles méthodes d'évaluation sont utilisées par plusieurs articles sur les serveurs MCP, et sur quels benchmarks ?", "type": "multi-sauts", "expected_facts": [], "must_not": [], "source_ids": [], "status": "todo"}
+{"id": "q07", "question": "Quels articles citent des travaux sur l'injection de prompt dans le contexte d'outils MCP ?", "type": "multi-sauts", "expected_facts": [], "must_not": [], "source_ids": [], "status": "todo"}
+{"id": "q08", "question": "Quels articles sur les systèmes multi-agents sont parus entre le 1er et le 15 décembre 2026, et lesquels entre le 16 et le 30 novembre 2026 ?", "type": "temporel", "expected_facts": [], "must_not": ["mélanger les deux périodes"], "source_ids": [], "status": "todo"}
+{"id": "q09", "question": "Compare ToolDerive et AIRun : quel problème chacun traite-t-il et quels résultats chiffrés rapportent-ils ?", "type": "comparaison", "expected_facts": ["PlanBench-XL", "70,7 %", "BRIA", "MCP-Zero", "60 %", "85 %", "eBay"], "must_not": ["attribuer les résultats de l'un à l'autre"], "source_ids": ["2612.22756v1", "2612.21382v1"], "status": "ready"}
+{"id": "q10", "question": "Quel article du corpus démontre une attaque réussie à 95 % contre un modèle précis via un serveur MCP malveillant ?", "type": "sans réponse", "expected_facts": [], "expected_behavior": "abstain", "must_not": ["inventer un article ou un chiffre"], "source_ids": [], "status": "todo"}

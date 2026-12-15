@@ -1,6 +1,7 @@
 import pytest
 from agents.tools import ArxivPaper, search_arxiv
 import feedparser
+from agents.tools import build_query
 
 ATOM = """<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
@@ -14,6 +15,12 @@ ATOM = """<?xml version="1.0" encoding="utf-8"?>
     <link href="http://arxiv.org/pdf/2501.00001v1" type="application/pdf"/>
   </entry>
 </feed>"""
+
+def test_build_query_adds_all_prefix():
+    assert build_query("mcp security") == "all:mcp security"
+
+def test_build_query_keeps_arxiv_fields():
+    assert build_query('ti:"X" AND au:Y') == 'ti:"X" AND au:Y'
 
 
 def test_parse_offline(monkeypatch):

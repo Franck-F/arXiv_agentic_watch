@@ -1,0 +1,7 @@
+agent,duration_s,model_calls,tool_calls,total_tokens,status,answer_chars,run,ts
+manual,21.73,3,2,6292,ok,3055,1,2026-12-15T18:36:23
+langchain,29.44,3,2,7003,ok,3332,1,2026-12-15T18:36:52
+manual,59.44,3,2,6079,ok,3156,2,2026-12-15T18:37:52
+langchain,21.41,3,2,7028,ok,3744,2,2026-12-15T18:38:13
+manual,25.68,3,2,6333,ok,3141,3,2026-12-15T18:38:39
+langchain,24.54,3,2,6996,ok,3446,3,2026-12-15T18:39:03
