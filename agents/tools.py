@@ -5,7 +5,7 @@ import httpx
 from pydantic import BaseModel
 import io
 import re
-
+from ingestion.arxiv_polite import arxiv_polite, ttl_cache
 from pypdf import PdfReader
 
 ARXIV_ID_RE = re.compile(r"^(\d{4}\.\d{4,5}|[a-z\-]+(\.[A-Z]{2})?/\d{7})(v\d+)?$")
@@ -50,7 +50,8 @@ def _parse_entry(entry) -> ArxivPaper:
         pdf_url=pdf,
     )
 
-
+@ttl_cache(3600)
+@arxiv_polite(retries=2)
 def search_arxiv(
     query: str,
     max_results: int = 5,
