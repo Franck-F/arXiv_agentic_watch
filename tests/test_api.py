@@ -2,7 +2,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
-
+import logging
+from api.logging_setup import JsonFormatter, request_id_var
 from api.main import app, get_agent
 
 
@@ -12,18 +13,24 @@ class FakeMsg:
 
 
 class FakeAgent:
+    def __init__(self):
+        self.config = None
+
     async def astream(self, inputs, config=None, stream_mode=None):
+        self.config = config
         yield {"model": {"messages": [FakeMsg("ai", tool_calls=[{"name": "search_arxiv_tool", "args": {"query": "mcp"}}])]}}
         yield {"tools": {"messages": [FakeMsg("tool", "résultat", name="search_arxiv_tool")]}}
         yield {"model": {"messages": [FakeMsg("ai", "Réponse finale")]}}
 
+
+FAKE = FakeAgent()
 
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "x" * 40)
     monkeypatch.setenv("API_USER", "franck")
     monkeypatch.setenv("API_PASSWORD_HASH", PasswordHash.recommended().hash("pw"))
-    app.dependency_overrides[get_agent] = lambda: FakeAgent()
+    app.dependency_overrides[get_agent] = lambda: FAKE
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -60,3 +67,31 @@ def test_chat_streams_events(client):
 
 def test_chat_rejects_empty_message(client):
     assert client.post("/chat", json={"message": ""}, headers=_login(client)).status_code == 422
+
+
+def test_correlation_ids(client):
+    headers = {**_login(client), "X-Request-ID": "test-request-0001"}
+    with client.stream("POST", "/chat", json={"message": "x"}, headers=headers) as r:
+        body = "".join(r.iter_text())
+    assert r.headers["x-request-id"] == "test-request-0001"
+    done = _events(body)[-1]["data"]
+    assert done["tool_calls"] == 1
+    assert FAKE.config["metadata"] == {"user": "franck", "request_id": "test-request-0001"}
+    assert str(FAKE.config["run_id"]) == done["run_id"]
+
+
+def test_invalid_request_id_is_replaced(client):
+    r = client.get("/health", headers={"X-Request-ID": "x y z!"})
+    assert r.headers["x-request-id"] != "x y z!"
+    assert len(r.headers["x-request-id"]) == 32
+
+
+def test_json_formatter_includes_request_id_and_fields():
+    token = request_id_var.set("abc12345")
+    try:
+        rec = logging.LogRecord("arxiv_watch.t", logging.INFO, __file__, 1, "hello", None, None)
+        rec.fields = {"tool_calls": 2}
+        out = json.loads(JsonFormatter().format(rec))
+    finally:
+        request_id_var.reset(token)
+    assert out["request_id"] == "abc12345" and out["tool_calls"] == 2 and out["msg"] == "hello"
