@@ -23,6 +23,8 @@ def get_model() -> ChatGoogleGenerativeAI:
     return ChatGoogleGenerativeAI(
         model=os.environ["GEMINI_MODEL"],
         google_api_key=os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"),
+        timeout=30.0,
+        max_retries=3
     )
 
 

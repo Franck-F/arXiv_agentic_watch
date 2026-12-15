@@ -5,8 +5,9 @@ from pwdlib import PasswordHash
 import logging
 from api.logging_setup import JsonFormatter, request_id_var
 from api.main import app, get_agent
-
-
+from api import ratelimit
+ratelimit.chat_limiter.calls.clear()
+from api.ratelimit import RateLimiter
 class FakeMsg:
     def __init__(self, type, content="", tool_calls=None, name=None):
         self.type, self.content, self.tool_calls, self.name = type, content, tool_calls, name
@@ -95,3 +96,11 @@ def test_json_formatter_includes_request_id_and_fields():
     finally:
         request_id_var.reset(token)
     assert out["request_id"] == "abc12345" and out["tool_calls"] == 2 and out["msg"] == "hello"
+
+def test_rate_limit(client, monkeypatch):
+    monkeypatch.setattr(ratelimit, "chat_limiter", RateLimiter(1, 60))
+    h = _login(client)
+    assert client.post("/chat", json={"message": "x"}, headers=h).status_code == 200
+    r = client.post("/chat", json={"message": "x"}, headers=h)
+    assert r.status_code == 429 and int(r.headers["retry-after"]) > 0
+

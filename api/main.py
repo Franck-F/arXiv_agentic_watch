@@ -4,6 +4,7 @@ import re
 import time
 import uuid
 
+from api.ratelimit import limit_chat
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.sse import EventSourceResponse
@@ -42,7 +43,7 @@ def token(form: OAuth2PasswordRequestForm = Depends()):
 
 
 @app.post("/chat", response_class=EventSourceResponse)
-async def chat(request: Request, req: ChatRequest, user: str = Depends(current_user), agent=Depends(get_agent)):
+async def chat(request: Request, req: ChatRequest, user: str = Depends(limit_chat), agent=Depends(get_agent)):
     config = {
         "run_id": uuid.uuid4(),
         "tags": ["api"],
