@@ -1,0 +1,15 @@
+import json
+
+
+def _events(body: str) -> list[dict]:
+    return [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
+
+
+def test_chat_streams_events(client):
+    with client.stream("POST", "/chat", json={"message": "x"}, headers=_login(client)) as r:
+        body = "".join(r.iter_text())
+    assert r.status_code == 200
+    events = _events(body)
+    assert [e["type"] for e in events] == ["tool_call", "tool_result", "answer", "done"]
+    assert events[0]["data"]["name"] == "search_arxiv_tool"
+    assert events[2]["data"] == "Réponse finale"

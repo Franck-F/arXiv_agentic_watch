@@ -1,0 +1,7 @@
+monkeypatch.setattr(lc_agent, "search_arxiv", lambda *args, **kwargs: [P()])
+
+calls = []
+monkeypatch.setattr(lc_agent, "search_arxiv", lambda *a, **k: calls.append((a, k)) or [P()])
+out = lc_agent.search_arxiv_tool.invoke({"query": "mcp", "max_results": 1, "sort_by": "submittedDate"})
+assert out == [{"arxiv_id": "1"}]
+assert "submittedDate" in str(calls[0])

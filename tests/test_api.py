@@ -1,3 +1,4 @@
+import json
 import pytest
 from fastapi.testclient import TestClient
 from pwdlib import PasswordHash
@@ -31,6 +32,9 @@ def _login(client):
     r = client.post("/token", data={"username": "franck", "password": "pw"})
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
+def _events(body: str) -> list[dict]:
+    return [json.loads(line[6:]) for line in body.splitlines() if line.startswith("data: ")]
+
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
@@ -48,8 +52,10 @@ def test_chat_streams_events(client):
     with client.stream("POST", "/chat", json={"message": "x"}, headers=_login(client)) as r:
         body = "".join(r.iter_text())
     assert r.status_code == 200
-    for expected in ("tool_call", "tool_result", "Réponse finale", "done"):
-        assert expected in body
+    events = _events(body)
+    assert [e["type"] for e in events] == ["tool_call", "tool_result", "answer", "done"]
+    assert events[0]["data"]["name"] == "search_arxiv_tool"
+    assert events[2]["data"] == "Réponse finale"
 
 
 def test_chat_rejects_empty_message(client):
