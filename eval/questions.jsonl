@@ -1,0 +1,9 @@
+{
+    "id": "q01", 
+    "question": "Quelle est la méthodologie de l'article « Characterizing Malicious MCP Server Packages » ?", 
+    "type": "lecture", 
+    "expected_facts": ["264 paquets", "130 bénins", "86 caractéristiques", "387 variables", "AST", "CodeQL", "Semgrep", "RQ1", "RQ2", "3 scanners"], 
+    "must_not": ["inventer des tests statistiques non lus"], 
+    "source_ids": ["2612.16868v1"], 
+    "status": "ready"
+}
