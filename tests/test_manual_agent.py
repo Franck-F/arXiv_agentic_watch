@@ -42,3 +42,8 @@ def test_max_iterations(monkeypatch):
 
 def test_unknown_tool_returns_error():
     assert "error" in manual_agent.execute_tool("nope", {})
+
+
+def test_read_pdf_declared_to_model():
+    names = [d.name for d in [manual_agent.SEARCH_DECL, manual_agent.READ_DECL]]
+    assert "read_pdf" in names and "read_pdf" in manual_agent.TOOLS

@@ -35,6 +35,9 @@ def test_max_results_validation():
     with pytest.raises(ValueError):
         search_arxiv("x", max_results=0)
 
+def test_invalid_sort_by():
+    with pytest.raises(ValueError):
+        search_arxiv("x", sort_by="nope")
 
 @pytest.mark.network
 def test_live_search():
