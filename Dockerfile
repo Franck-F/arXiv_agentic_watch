@@ -22,6 +22,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked
 
 RUN useradd --create-home --uid 1000 app
+RUN mkdir -p /app/data && chown app:app /app/data
+ENV CHECKPOINT_DB=/app/data/checkpoints.sqlite
 USER app
 
 EXPOSE 8000

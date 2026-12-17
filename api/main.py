@@ -4,6 +4,12 @@ import re
 import time
 import uuid
 
+import os
+from contextlib import asynccontextmanager
+
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+from agents.graph_agent import build_graph, repair_thread
 from api.ratelimit import limit_chat
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
@@ -16,18 +22,31 @@ from agents.lc_agent import build_agent
 from agents.streaming import StreamEvent, stream_agent
 from api.security import authenticate, create_token, current_user
 
-app = FastAPI(title="arxiv-agentic-watch")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    path = os.environ.get("CHECKPOINT_DB", "data/checkpoints.sqlite")
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    async with AsyncSqliteSaver.from_conn_string(path) as saver:
+        app.state.checkpointer = saver
+        app.state.graph = None
+        yield
+
+app = FastAPI(title="arxiv-agentic-watch", lifespan=lifespan)
 configure_logging()
 access_log = logging.getLogger("arxiv_watch.access")
 _RID = re.compile(r"[A-Za-z0-9._-]{8,64}")
 
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
+    conversation_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9._-]{8,64}$")
 
 
-@functools.lru_cache
-def get_agent():
-    return build_agent()
+def get_agent(request: Request):
+    state = request.app.state
+    if getattr(state, "graph", None) is None:
+        state.graph = build_graph(state.checkpointer)
+    return state.graph
 
 
 @app.get("/health")
@@ -44,12 +63,18 @@ def token(form: OAuth2PasswordRequestForm = Depends()):
 
 @app.post("/chat", response_class=EventSourceResponse)
 async def chat(request: Request, req: ChatRequest, user: str = Depends(limit_chat), agent=Depends(get_agent)):
+    conversation_id = req.conversation_id or uuid.uuid4().hex
     config = {
         "run_id": uuid.uuid4(),
         "tags": ["api"],
-        "metadata": {"user": user, "request_id": request.state.request_id},
+        "metadata": {"user": user, "request_id": request.state.request_id,
+                     "conversation_id": conversation_id},
+        "configurable": {"thread_id": f"{user}/{conversation_id}"},
     }
-    async for event in stream_agent(agent, req.message, config=config):
+    if hasattr(agent, "aget_state"):
+        await repair_thread(agent, config)
+    async for event in stream_agent(agent, req.message, config=config,
+                                    extra_done={"conversation_id": conversation_id}):
         yield event
 
 

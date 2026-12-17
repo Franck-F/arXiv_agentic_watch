@@ -77,9 +77,10 @@ def test_correlation_ids(client):
     assert r.headers["x-request-id"] == "test-request-0001"
     done = _events(body)[-1]["data"]
     assert done["tool_calls"] == 1
-    assert FAKE.config["metadata"] == {"user": "franck", "request_id": "test-request-0001"}
+    meta = FAKE.config["metadata"]
+    assert meta["user"] == "franck" and meta["request_id"] == "test-request-0001"
+    assert meta["conversation_id"] == done["conversation_id"]
     assert str(FAKE.config["run_id"]) == done["run_id"]
-
 
 def test_invalid_request_id_is_replaced(client):
     r = client.get("/health", headers={"X-Request-ID": "x y z!"})

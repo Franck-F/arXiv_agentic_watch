@@ -9,3 +9,4 @@ __pycache__
 tests
 eval/results.csv
 body.json
+data/

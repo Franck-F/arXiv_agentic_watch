@@ -26,10 +26,11 @@ class SlowAgent:
 
 
 @pytest.fixture
-def base_url(monkeypatch):
+def base_url(monkeypatch, tmp_path):
     monkeypatch.setenv("JWT_SECRET", "x" * 40)
     monkeypatch.setenv("API_USER", "franck")
     monkeypatch.setenv("API_PASSWORD_HASH", PasswordHash.recommended().hash("pw"))
+    monkeypatch.setenv("CHECKPOINT_DB", str(tmp_path / "cp.sqlite"))
     ratelimit.chat_limiter.calls.clear()
     app.dependency_overrides[get_agent] = lambda: SlowAgent()
     with socket.socket() as s:

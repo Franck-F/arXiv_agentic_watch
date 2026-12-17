@@ -21,7 +21,8 @@ def _text(content: Any) -> str:
     return "".join(b.get("text", "") for b in content if isinstance(b, dict))
 
 
-async def stream_agent(agent, question: str, config: dict | None = None, timeout_s: float = 90.0) -> AsyncIterator[StreamEvent]:
+async def stream_agent(agent, question: str, config: dict | None = None,
+                       timeout_s: float = 90.0, extra_done: dict | None = None) -> AsyncIterator[StreamEvent]:
     config = {"recursion_limit": MAX_STEPS, **(config or {})}
     inputs = {"messages": [{"role": "user", "content": question}]}
     start = time.perf_counter()
@@ -59,4 +60,5 @@ async def stream_agent(agent, question: str, config: dict | None = None, timeout
             "run_id": str(config.get("run_id", "")), "status": status, "tool_calls": tool_calls,
             "duration_s": duration, "question_chars": len(question),
         }})
-    yield StreamEvent(type="done", data={"run_id": str(config.get("run_id", "")), "tool_calls": tool_calls, "duration_s": duration, "status": status})
+        yield StreamEvent(type="done", data={"run_id": str(config.get("run_id", "")), "tool_calls": tool_calls,
+                                         "duration_s": duration, "status": status, **(extra_done or {})})

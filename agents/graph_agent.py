@@ -7,7 +7,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from typing_extensions import TypedDict
-
+from langchain_core.messages import ToolMessage
 from agents.lc_agent import read_pdf_tool, search_arxiv_tool
 from agents.manual_agent import SYSTEM
 
@@ -34,3 +34,18 @@ def build_graph(checkpointer=None, llm=None, tools=None):
     g.add_conditional_edges("model", tools_condition)
     g.add_edge("tools", "model")
     return g.compile(checkpointer=checkpointer)
+
+async def repair_thread(graph, config) -> int:
+    snap = await graph.aget_state(config)
+    msgs = (snap.values or {}).get("messages", [])
+    answered = {m.tool_call_id for m in msgs if m.type == "tool"}
+    fixes = [
+        ToolMessage(content="Appel interrompu (timeout ou annulation).",
+                    tool_call_id=tc["id"], name=tc["name"])
+        for m in msgs if m.type == "ai"
+        for tc in (getattr(m, "tool_calls", None) or [])
+        if tc["id"] not in answered
+    ]
+    if fixes:
+        await graph.aupdate_state(config, {"messages": fixes}, as_node="tools")
+    return len(fixes)
