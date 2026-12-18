@@ -1,7 +1,8 @@
 from langchain_core.messages import AIMessage
 
 from agents.digest_graph import build_digest_graph, topic_to_query
-
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
 
 class EchoLLM:
     def __init__(self):
@@ -74,3 +75,29 @@ def test_topic_to_query_requires_every_word():
 def test_topic_to_query_keeps_structured_queries():
     q = 'all:"Model Context Protocol" AND all:security'
     assert topic_to_query(q) == q
+
+def _make_review(papers):
+    reads, llm = [], EchoLLM()
+
+    def read_fn(arxiv_id, pages):
+        reads.append(arxiv_id)
+        return "texte"
+
+    g = build_digest_graph(lambda t, n: papers, read_fn, llm, human_review=True, checkpointer=InMemorySaver())
+    return g, reads
+
+
+def test_review_pauses_before_reading():
+    g, reads = _make_review(_papers(3))
+    cfg = {"configurable": {"thread_id": "t1"}}
+    r = g.invoke({"topic": "mcp"}, cfg)
+    assert r["__interrupt__"][0].value["candidates"][0]["arxiv_id"] == "2612.00000v1"
+    assert reads == []
+
+
+def test_review_resume_reads_only_approved():
+    g, reads = _make_review(_papers(3))
+    cfg = {"configurable": {"thread_id": "t2"}}
+    g.invoke({"topic": "mcp"}, cfg)
+    r = g.invoke(Command(resume=["2612.00001v1"]), cfg)
+    assert reads == ["2612.00001v1"] and r["digest"] == "ok"

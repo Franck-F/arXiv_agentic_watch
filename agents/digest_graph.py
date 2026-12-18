@@ -7,7 +7,7 @@ from typing import Annotated
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import START, StateGraph
-from langgraph.types import RetryPolicy, Send
+from langgraph.types import RetryPolicy, Send, interrupt
 from typing_extensions import TypedDict
 
 from agents.streaming import _text
@@ -55,7 +55,8 @@ def topic_to_query(topic: str) -> str:
     return " AND ".join(f"all:{t}" for t in terms) if terms else topic
 
 
-def build_digest_graph(search_fn, read_fn, llm, max_results=10, max_reads=3, max_pages=2):
+def build_digest_graph(search_fn, read_fn, llm, max_results=10, max_reads=3, max_pages=2,
+                       human_review=False, checkpointer=None):
     def search(state: DigestState):
         return {"papers": search_fn(state["topic"], max_results)}
 
@@ -67,6 +68,16 @@ def build_digest_graph(search_fn, read_fn, llm, max_results=10, max_reads=3, max
                 seen.add(key)
                 out.append(p)
         return {"selected": out[:max_reads]}
+
+    def review(state: DigestState):
+        if not state["selected"]:
+            return {}
+        decision = interrupt({
+            "question": "Quels articles lire ? Réponds avec la liste des identifiants à garder.",
+            "candidates": [{"arxiv_id": p["arxiv_id"], "title": p["title"]} for p in state["selected"]],
+        })
+        keep = {_base_id(i) for i in decision}
+        return {"selected": [p for p in state["selected"] if _base_id(p["arxiv_id"]) in keep]}
 
     def fan_out(state: DigestState):
         if not state["selected"]:
@@ -115,9 +126,14 @@ def build_digest_graph(search_fn, read_fn, llm, max_results=10, max_reads=3, max
     g.add_node("synthesize", synthesize, retry_policy=RetryPolicy(max_attempts=3, initial_interval=2.0))
     g.add_edge(START, "search")
     g.add_edge("search", "select")
-    g.add_conditional_edges("select", fan_out, ["read", "synthesize"])
+    last = "select"
+    if human_review:
+        g.add_node("review", review)
+        g.add_edge("select", "review")
+        last = "review"
+    g.add_conditional_edges(last, fan_out, ["read", "synthesize"])
     g.add_edge("read", "synthesize")
-    return g.compile()
+    return g.compile(checkpointer=checkpointer)
 
 
 def build_default_digest_graph(**kwargs):
