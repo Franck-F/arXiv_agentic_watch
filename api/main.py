@@ -21,6 +21,7 @@ from api.logging_setup import configure_logging, request_id_var
 from agents.lc_agent import build_agent
 from agents.streaming import StreamEvent, stream_agent
 from api.security import authenticate, create_token, current_user
+from api.digest import router as digest_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -28,10 +29,12 @@ async def lifespan(app: FastAPI):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     async with AsyncSqliteSaver.from_conn_string(path) as saver:
         app.state.checkpointer = saver
+        app.state.digest_graph = None
         app.state.graph = None
         yield
 
 app = FastAPI(title="arxiv-agentic-watch", lifespan=lifespan)
+app.include_router(digest_router)
 configure_logging()
 access_log = logging.getLogger("arxiv_watch.access")
 _RID = re.compile(r"[A-Za-z0-9._-]{8,64}")
